@@ -1,0 +1,72 @@
+// Prisma schema for BetChain IDO backend
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Wallet {
+  address        String     @id @db.VarChar(42)
+  firstSeenAt    DateTime   @default(now())
+  purchases      Purchase[]
+  claims         Claim[]
+}
+
+model Purchase {
+  id             String    @id @default(cuid())
+  txHash         String?   @unique
+  walletAddress  String    @db.VarChar(42)
+  wallet         Wallet    @relation(fields: [walletAddress], references: [address])
+  ethAmountWei   BigInt
+  tokenAmount    BigInt
+  status         PurchaseStatus @default(PENDING)
+  createdAt      DateTime  @default(now())
+  confirmedAt    DateTime?
+}
+
+model Claim {
+  id            String   @id @default(cuid())
+  txHash        String?  @unique
+  walletAddress String   @db.VarChar(42)
+  wallet        Wallet   @relation(fields: [walletAddress], references: [address])
+  amount        BigInt
+  createdAt     DateTime @default(now())
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String
+  icon        String
+  rarity      String   @default("common")
+  createdAt   DateTime @default(now())
+}
+
+model SaleAggregate {
+  id              Int      @id @default(1)
+  tokensForSale   BigInt
+  hardCapEthWei   BigInt
+  tokenPriceWei   BigInt
+  startTime       Int
+  endTime         Int
+  paused          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Tracks last processed blockchain log block number for idempotent event sync.
+model SyncCursor {
+  id        Int     @id @default(1)
+  lastBlock BigInt  @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+enum PurchaseStatus {
+  PENDING
+  ONCHAIN
+  FAILED
+}
